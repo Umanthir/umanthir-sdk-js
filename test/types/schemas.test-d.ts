@@ -8,6 +8,12 @@ import type {
   CharacterInfo,
   ClientHouseList,
   ClientItem,
+  ClientNPC,
+  ClientNPCDetail,
+  ClientNPCList,
+  ClientNPCLocation,
+  ClientNPCSummary,
+  ClientNPCTrade,
   CreatureListOptions,
   Creatures,
   Death,
@@ -24,6 +30,7 @@ import type {
   OnlineBatch,
   RashidLocation,
   RawItemSearchOptions,
+  RawNpcSearchOptions,
   ServerSave,
   ShareExperience,
   SpellList,
@@ -232,5 +239,38 @@ describe("contract 2.8.0", () => {
     expectTypeOf<Parameters<Wiki["rawItemsByIds"]>[0]>().toEqualTypeOf<readonly number[]>();
     expectTypeOf<{ page: 2 }>().toExtend<RawItemSearchOptions>();
     expectTypeOf<{ named: "true" }>().not.toExtend<RawItemSearchOptions>();
+  });
+});
+
+describe("contract 2.9.0", () => {
+  type Wiki = Umanthir["wiki"];
+
+  it("the new methods have their result types", () => {
+    expectTypeOf<ReturnType<Wiki["rawNpcs"]>>().toEqualTypeOf<Promise<ClientNPCList>>();
+    expectTypeOf<ReturnType<Wiki["rawNpc"]>>().toEqualTypeOf<Promise<ClientNPCDetail>>();
+    expectTypeOf<Parameters<Wiki["rawNpc"]>[0]>().toEqualTypeOf<string>();
+  });
+
+  it("the list has summaries and the detail has the trades", () => {
+    expectTypeOf<ClientNPCList["npcs"]>().toEqualTypeOf<ClientNPCSummary[]>();
+    expectTypeOf<ClientNPCList["client_version"]>().toEqualTypeOf<string>();
+    expectTypeOf<ClientNPCSummary["trades_count"]>().toEqualTypeOf<number>();
+    expectTypeOf<ClientNPCDetail["npc"]>().toEqualTypeOf<ClientNPC>();
+    expectTypeOf<ClientNPC["locations"]>().toEqualTypeOf<ClientNPCLocation[]>();
+    expectTypeOf<ClientNPC["trades"]>().toEqualTypeOf<ClientNPCTrade[]>();
+    expectTypeOf<ClientNPCTrade["buy_price"]>().toEqualTypeOf<number | null>();
+    expectTypeOf<ClientNPCTrade["currency"]["type"]>().toEqualTypeOf<"gold" | "item" | "quest">();
+  });
+
+  it("the search filters are optional and typed", () => {
+    expectTypeOf<{ area: "Thais"; z: 7; item: 3031 }>().toExtend<RawNpcSearchOptions>();
+    expectTypeOf<{ z: "7" }>().not.toExtend<RawNpcSearchOptions>();
+  });
+
+  it("WikiNPC has map_locations", () => {
+    type Place = WikiNPC["map_locations"][number];
+    expectTypeOf<Place["coordinates"]>().toEqualTypeOf<string>();
+    expectTypeOf<Place["place"]>().toEqualTypeOf<string | null>();
+    expectTypeOf<Place["zoom"]>().toEqualTypeOf<number | null>();
   });
 });

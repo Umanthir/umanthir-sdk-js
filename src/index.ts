@@ -64,6 +64,7 @@ export type {
 export type {
   HouseAssembly,
   RawItemSearchOptions,
+  RawNpcSearchOptions,
   WikiHouseListOptions,
   WikiResource,
 } from "./resources/wiki.js";

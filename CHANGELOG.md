@@ -7,6 +7,14 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- API contract 2.9.0.
+- `wiki.rawNpcs({ name, area, subarea, z, item, page })` and `wiki.rawNpc(id)`: Tibia NPCs with
+  their positions on the map and what they buy and sell. They need an `apiKey`.
+- `map_locations` in the result of `wiki.npc(name)`: the places of the NPC's location that have a
+  map coordinate.
+
 ## [1.2.0] - 2026-11-25
 
 Covers the Umanthir API v2 contract 2.8.0: Tibia items and sprites, and the TibiaWiki BR creatures,

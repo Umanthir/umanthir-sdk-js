@@ -113,6 +113,30 @@ export type ClientItem = components["schemas"]["ClientItem"];
 export type ClientItemRecord = components["schemas"]["ClientItemRecord"];
 
 // @public (undocumented)
+export type ClientMapRef = components["schemas"]["ClientMapRef"];
+
+// @public (undocumented)
+export type ClientNPC = components["schemas"]["ClientNPC"];
+
+// @public (undocumented)
+export type ClientNPCDetail = components["schemas"]["ClientNPCDetail"];
+
+// @public (undocumented)
+export type ClientNPCList = components["schemas"]["ClientNPCList"];
+
+// @public (undocumented)
+export type ClientNPCLocation = components["schemas"]["ClientNPCLocation"];
+
+// @public (undocumented)
+export type ClientNPCMeta = components["schemas"]["ClientNPCMeta"];
+
+// @public (undocumented)
+export type ClientNPCSummary = components["schemas"]["ClientNPCSummary"];
+
+// @public (undocumented)
+export type ClientNPCTrade = components["schemas"]["ClientNPCTrade"];
+
+// @public (undocumented)
 export type ClosedPoll = components["schemas"]["ClosedPoll"];
 
 // @public (undocumented)
@@ -138,6 +162,7 @@ export interface components {
     parameters: {
         CharacterName: string;
         ClientItemID: number;
+        ClientNPCID: string;
         DocsLanguage: "en" | "pt-BR";
         GuildName: string;
         HighscoreCategory: components["schemas"]["HighscoreCategory"];
@@ -196,6 +221,15 @@ export interface components {
                 "RateLimit-Reset": components["headers"]["RateLimitReset"];
                 "Retry-After"?: number;
                 Sunset: components["headers"]["Sunset"];
+                "X-API-Version": components["headers"]["XApiVersion"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        ClientNPCNotFound: {
+            headers: {
                 "X-API-Version": components["headers"]["XApiVersion"];
                 [name: string]: unknown;
             };
@@ -499,6 +533,57 @@ export interface components {
             updated_at: string;
         } & {
             [key: string]: unknown;
+        };
+        ClientMapRef: {
+            id: number;
+            name: string;
+        };
+        ClientNPC: {
+            id: string;
+            locations: components["schemas"]["ClientNPCLocation"][];
+            name: string;
+            trades: components["schemas"]["ClientNPCTrade"][];
+        };
+        ClientNPCDetail: components["schemas"]["ClientNPCMeta"] & {
+            npc: components["schemas"]["ClientNPC"];
+        };
+        ClientNPCList: components["schemas"]["ClientNPCMeta"] & {
+            npcs: components["schemas"]["ClientNPCSummary"][];
+            page: number;
+            per_page: number;
+            total: number;
+            total_pages: number;
+        };
+        ClientNPCLocation: {
+            area: components["schemas"]["ClientMapRef"] | null;
+            subarea: components["schemas"]["ClientMapRef"] | null;
+            x: number;
+            y: number;
+            z: number;
+        };
+        ClientNPCMeta: {
+            attribution: string;
+            client_version: string;
+            published_at: string;
+        };
+        ClientNPCSummary: {
+            id: string;
+            locations: components["schemas"]["ClientNPCLocation"][];
+            name: string;
+            trades_count: number;
+        };
+        ClientNPCTrade: {
+            buy_price: number | null;
+            currency: {
+                item_id?: number;
+                item_name?: string | null;
+                name?: string;
+                type: "gold" | "item" | "quest";
+            };
+            item_id: number;
+            item_name: string | null;
+            location: string | null;
+            sell_price: number | null;
         };
         ClosedPoll: {
             ended_on: string;
@@ -1230,6 +1315,14 @@ export interface components {
             job: string | null;
             jobs: string[];
             location: string | null;
+            map_locations: {
+                coordinates: string;
+                place: string | null;
+                x: number;
+                y: number;
+                z: number;
+                zoom: number | null;
+            }[];
             name: string;
             notes: string | null;
             sells: components["schemas"]["WikiTrade"][];
@@ -3236,6 +3329,44 @@ export interface operations {
         };
     };
     // (undocumented)
+    getWikiClientNPC: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["ClientNPCID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    ETag: components["headers"]["ETag"];
+                    "RateLimit-Limit": components["headers"]["RateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["RateLimitRemaining"];
+                    "RateLimit-Reset": components["headers"]["RateLimitReset"];
+                    "X-API-Version": components["headers"]["XApiVersion"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientNPCDetail"];
+                };
+            };
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["ItemsUnauthorized"];
+            404: components["responses"]["ClientNPCNotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ItemsUnavailable"];
+        };
+    };
+    // (undocumented)
     getWikiCreature: {
         parameters: {
             query?: never;
@@ -3721,6 +3852,49 @@ export interface operations {
         };
     };
     // (undocumented)
+    listWikiClientNPCs: {
+        parameters: {
+            query?: {
+                area?: string;
+                item?: number;
+                name?: string;
+                page?: number;
+                subarea?: string;
+                z?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    ETag: components["headers"]["ETag"];
+                    "RateLimit-Limit": components["headers"]["RateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["RateLimitRemaining"];
+                    "RateLimit-Reset": components["headers"]["RateLimitReset"];
+                    "X-API-Version": components["headers"]["XApiVersion"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientNPCList"];
+                };
+            };
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ItemsBadRequest"];
+            401: components["responses"]["ItemsUnauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ItemsUnavailable"];
+        };
+    };
+    // (undocumented)
     splitHunt: {
         parameters: {
             query?: never;
@@ -3817,6 +3991,16 @@ export interface RawItemSearchOptions {
     name?: string | undefined;
     named?: boolean | undefined;
     page?: number | undefined;
+}
+
+// @public
+export interface RawNpcSearchOptions {
+    area?: string | undefined;
+    item?: number | undefined;
+    name?: string | undefined;
+    page?: number | undefined;
+    subarea?: string | undefined;
+    z?: number | undefined;
 }
 
 // @public (undocumented)
@@ -4113,6 +4297,8 @@ export class WikiResource extends Resource {
     rawItem(id: number, options?: RequestOptions): Promise<ClientItem>;
     rawItems(filters?: RawItemSearchOptions, options?: RequestOptions): Promise<ItemSearch>;
     rawItemsByIds(ids: readonly number[], options?: RequestOptions): Promise<ItemBatch>;
+    rawNpc(id: string, options?: RequestOptions): Promise<ClientNPCDetail>;
+    rawNpcs(filters?: RawNpcSearchOptions, options?: RequestOptions): Promise<ClientNPCList>;
     spell(name: string, options?: RequestOptions): Promise<WikiSpell>;
     spells(options?: RequestOptions): Promise<WikiSpellList>;
     sprite(sha256: string, options?: RequestOptions): Promise<Uint8Array>;
