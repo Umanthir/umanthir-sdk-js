@@ -400,7 +400,7 @@ const client = new Umanthir({
 const client = new Umanthir({ debug: true });
 await client.characters.get("Njorn");
 // [umanthir] → GET https://api.umanthir.com/v2/community/characters/Njorn (attempt 1)
-// [umanthir] ← 200 GET https://api.umanthir.com/v2/community/characters/Njorn 182ms X-API-Version=2.8.0 RateLimit-Remaining=59
+// [umanthir] ← 200 GET https://api.umanthir.com/v2/community/characters/Njorn 182ms X-API-Version=2.9.0 RateLimit-Remaining=59
 ```
 
 In Node.js, `UMANTHIR_LOG=debug node app.js` enables it without code changes. Credentials are always
@@ -469,6 +469,7 @@ const filters: HighscoreListOptions = { vocation: "sorcerers", category: "magicl
 
 | SDK          | Umanthir API        |
 | ------------ | ------------------- |
+| 1.3.0        | v2 (contract 2.9.0) |
 | 1.2.0        | v2 (contract 2.8.0) |
 | 1.1.0        | v2 (contract 2.7.0) |
 | 1.0.0        | v2 (contract 2.4.2) |
