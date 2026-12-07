@@ -1258,6 +1258,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v2/wiki/npcs/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tibia NPCs: map locations, buys and sells
+         * @description Needs a token (401 `token_required` without one); counts against the plan quota.
+         *
+         *     The NPCs of the game client: each name with its map locations (`x`, `y`, `z`, area and subarea)
+         *     and how many items it buys or sells (`trades_count`; the list comes with the detail). Markers with
+         *     the same name are one NPC. An NPC that only shows up in trades has `locations: []`. By name, 50 per
+         *     page. Filters: `name` (part of the name), `area` and `subarea` (whole name, no case), `z` (floor) and
+         *     `item` (an item the NPC buys or sells). Not crossed with TibiaWiki: `/v2/wiki/npcs` stays the wiki.
+         *     `Cache-Control` lasts 5 minutes.
+         */
+        get: operations["listWikiClientNPCs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v2/wiki/npcs/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One Tibia NPC with what it buys and sells
+         * @description Needs a token (401 `token_required` without one); counts against the plan quota.
+         *
+         *     The NPC with every map location and every trade: `item_id`, `item_name` (null when the item has no
+         *     name in the game), `location` (the place, as the game writes it), `buy_price` (what the NPC pays the
+         *     player) and `sell_price` (what the NPC charges), each null when the NPC does not buy or sell the
+         *     item, and `currency` (`gold`, an `item` such as a token, or a `quest` value). `Cache-Control` lasts
+         *     5 minutes.
+         */
+        get: operations["getWikiClientNPC"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v2/wiki/rashid/location": {
         parameters: {
             query?: never;
@@ -1491,6 +1544,88 @@ export interface components {
             updated_at: string;
         } & {
             [key: string]: unknown;
+        };
+        /** @description An area or subarea of the game map. */
+        ClientMapRef: {
+            id: number;
+            name: string;
+        };
+        ClientNPC: {
+            /**
+             * @description Stable id from the name.
+             * @example ab-dendriel-guard
+             */
+            id: string;
+            /** @description Map markers of the NPC; empty when it only shows up in trades. */
+            locations: components["schemas"]["ClientNPCLocation"][];
+            /** @description NPC name in the game. */
+            name: string;
+            trades: components["schemas"]["ClientNPCTrade"][];
+        };
+        ClientNPCDetail: components["schemas"]["ClientNPCMeta"] & {
+            npc: components["schemas"]["ClientNPC"];
+        };
+        ClientNPCList: components["schemas"]["ClientNPCMeta"] & {
+            npcs: components["schemas"]["ClientNPCSummary"][];
+            page: number;
+            /** @example 50 */
+            per_page: number;
+            total: number;
+            total_pages: number;
+        };
+        /** @description A map marker: position, subarea and its area (null when the game does not say). */
+        ClientNPCLocation: {
+            area: components["schemas"]["ClientMapRef"] | null;
+            subarea: components["schemas"]["ClientMapRef"] | null;
+            x: number;
+            y: number;
+            z: number;
+        };
+        ClientNPCMeta: {
+            /** @description Attribution of the game data. */
+            attribution: string;
+            /**
+             * @description Game version of the publication.
+             * @example 2026-12-01_97d0963444e1
+             */
+            client_version: string;
+            /**
+             * Format: date-time
+             * @description When the data was published.
+             */
+            published_at: string;
+        };
+        ClientNPCSummary: {
+            /**
+             * @description Stable id from the name.
+             * @example ab-dendriel-guard
+             */
+            id: string;
+            /** @description Map markers of the NPC; empty when it only shows up in trades. */
+            locations: components["schemas"]["ClientNPCLocation"][];
+            /** @description NPC name in the game. */
+            name: string;
+            /** @description How many items it buys or sells (the detail has the list). */
+            trades_count: number;
+        };
+        /** @description An item the NPC buys and/or sells. */
+        ClientNPCTrade: {
+            /** @description What the NPC pays the player; null when it does not buy. */
+            buy_price: number | null;
+            /** @description gold, item (item_id and item_name, such as a token) or quest (name, such as Favour). */
+            currency: {
+                item_id?: number;
+                item_name?: string | null;
+                name?: string;
+                /** @enum {string} */
+                type: "gold" | "item" | "quest";
+            };
+            item_id: number;
+            item_name: string | null;
+            /** @description The place, as the game writes it. */
+            location: string | null;
+            /** @description What the NPC charges the player; null when it does not sell. */
+            sell_price: number | null;
         };
         ClosedPoll: {
             /** Format: date */
@@ -2585,7 +2720,25 @@ export interface components {
             /** @description Text of TibiaWiki BR, in Portuguese. */
             job: string | null;
             jobs: string[];
+            /** @description Location text of the wiki, without the label of the map link (Thais City.). */
             location: string | null;
+            /** @description Places with a map coordinate of the location field, in the order of the wiki and without repeats; empty when there is none. */
+            map_locations: {
+                /**
+                 * @description As the wiki writes it: x,y,z:zoom.
+                 * @example 32356,32210,7:2
+                 */
+                coordinates: string;
+                /**
+                 * @description Page linked before the coordinate; null when there is none.
+                 * @example Thais City
+                 */
+                place: string | null;
+                x: number;
+                y: number;
+                z: number;
+                zoom: number | null;
+            }[];
             name: string;
             notes: string | null;
             sells: components["schemas"]["WikiTrade"][];
@@ -2874,6 +3027,25 @@ export interface components {
                  *       "error": {
                  *         "status_code": 520,
                  *         "message": "Upstream request failed."
+                 *       }
+                 *     }
+                 */
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description `npc_not_found`: no NPC with this id. */
+        ClientNPCNotFound: {
+            headers: {
+                "X-API-Version": components["headers"]["XApiVersion"];
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "error": {
+                 *         "status_code": 404,
+                 *         "code": "npc_not_found",
+                 *         "message": "NPC not found."
                  *       }
                  *     }
                  */
@@ -3249,6 +3421,8 @@ export interface components {
         CharacterName: string;
         /** @description Item id in the game, from 1 to 9999999, no sign or leading zero. Any other value is 400 `invalid_field`. */
         ClientItemID: number;
+        /** @description NPC id from the list: lower-case ASCII letters, digits and hyphens (example: ab-dendriel-guard). Another value is 404 `npc_not_found`. */
+        ClientNPCID: string;
         /** @description Documentation language. Case-sensitive. Any other value responds 404. */
         DocsLanguage: "en" | "pt-BR";
         /** @description Guild name, case-insensitive. `/`, `\`, `?`, `#`, `&` and `%` respond 400. */
@@ -6096,6 +6270,96 @@ export interface operations {
             404: components["responses"]["WikiNotFound"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["WikiUnavailable"];
+        };
+    };
+    listWikiClientNPCs: {
+        parameters: {
+            query?: {
+                /** @description Whole area name, no case (example: Thais). Up to 100 characters. */
+                area?: string;
+                /** @description Item id the NPC buys or sells, from 1 to 9999999. */
+                item?: number;
+                /** @description Part of the NPC name, no case. Up to 100 characters. */
+                name?: string;
+                /** @description Page, from 1 to 1000. */
+                page?: number;
+                /** @description Whole subarea name, no case (example: Thais City). Up to 100 characters. */
+                subarea?: string;
+                /** @description Floor of a location, from 0 to 15. */
+                z?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page of NPCs. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    ETag: components["headers"]["ETag"];
+                    "RateLimit-Limit": components["headers"]["RateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["RateLimitRemaining"];
+                    "RateLimit-Reset": components["headers"]["RateLimitReset"];
+                    "X-API-Version": components["headers"]["XApiVersion"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientNPCList"];
+                };
+            };
+            /** @description Not Modified. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ItemsBadRequest"];
+            401: components["responses"]["ItemsUnauthorized"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ItemsUnavailable"];
+        };
+    };
+    getWikiClientNPC: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description NPC id from the list: lower-case ASCII letters, digits and hyphens (example: ab-dendriel-guard). Another value is 404 `npc_not_found`. */
+                id: components["parameters"]["ClientNPCID"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The NPC. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    ETag: components["headers"]["ETag"];
+                    "RateLimit-Limit": components["headers"]["RateLimitLimit"];
+                    "RateLimit-Remaining": components["headers"]["RateLimitRemaining"];
+                    "RateLimit-Reset": components["headers"]["RateLimitReset"];
+                    "X-API-Version": components["headers"]["XApiVersion"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClientNPCDetail"];
+                };
+            };
+            /** @description Not Modified. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["ItemsUnauthorized"];
+            404: components["responses"]["ClientNPCNotFound"];
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ItemsUnavailable"];
         };
     };
     getRashidLocation: {

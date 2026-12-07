@@ -37,6 +37,12 @@ try {
       not_found,
     );
 
+    const { npcs } = await client.wiki.rawNpcs({ area: "Thais", item: 3031 });
+    console.log(
+      "NPCs in Thais that trade gold coins:",
+      npcs.map((npc) => npc.name),
+    );
+
     const preview = items[0]?.preview;
     if (preview) {
       await writeFile("sprite.png", await client.wiki.sprite(preview));

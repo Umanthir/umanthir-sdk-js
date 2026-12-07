@@ -182,3 +182,25 @@ test("wiki.sprite returns the PNG bytes and wiki.itemImageUrl needs no request",
   expect(api.seen.map((r) => r.path)).toEqual([`/v2/wiki/sprites/${"a".repeat(64)}.png`]);
   expect(api.preflights).toEqual([]);
 });
+
+test("wiki.rawNpcs and wiki.rawNpc send the filters and the id", async ({ page }) => {
+  const result = await page.evaluate(async (base) => {
+    // biome-ignore lint/suspicious/noExplicitAny: browser global
+    const U = (window as any).Umanthir;
+    const client = new U({ baseURL: base, logLevel: "off" });
+    const list = await client.wiki.rawNpcs({ area: "Thais", z: 7 });
+    const one = await client.wiki.rawNpc("rashid");
+    let rejected = "";
+    try {
+      await client.wiki.rawNpc("../rashid");
+    } catch (error) {
+      rejected = (error as Error).name;
+    }
+    return { perPage: list.per_page, name: one.npc.name, rejected };
+  }, api.origin);
+  expect(result).toEqual({ perPage: 50, name: "Rashid", rejected: "ValidationError" });
+  expect(api.seen.map((r) => r.path)).toEqual([
+    "/v2/wiki/npcs/locations?area=Thais&z=7",
+    "/v2/wiki/npcs/locations/rashid",
+  ]);
+});

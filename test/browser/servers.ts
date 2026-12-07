@@ -101,6 +101,10 @@ export async function startApi() {
     } else if (url.pathname === `/v2/wiki/sprites/${"a".repeat(64)}.png`) {
       res.writeHead(200, { "Access-Control-Allow-Origin": "*", "Content-Type": "image/png" });
       res.end(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+    } else if (url.pathname === "/v2/wiki/npcs/locations") {
+      json(res, 200, { page: 1, per_page: 50, total: 0, total_pages: 0, npcs: [] });
+    } else if (url.pathname === "/v2/wiki/npcs/locations/rashid") {
+      json(res, 200, { npc: { id: "rashid", name: "Rashid", locations: [], trades: [] } });
     } else if (url.pathname === "/v2/tools/hunt/split" && req.method === "POST") {
       json(res, 200, { members: [], received: body.length });
     } else {
