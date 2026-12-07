@@ -4,6 +4,8 @@ import { ValidationError } from "../errors.js";
 import type {
   ClientHouseList,
   ClientItem,
+  ClientNPCDetail,
+  ClientNPCList,
   ItemBatch,
   ItemSearch,
   RashidLocation,
@@ -23,6 +25,7 @@ import { Resource, seg } from "./base.js";
 
 const SLUG = /^[A-Za-z0-9_-]{1,60}$/;
 const HOUSE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const NPC_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const MAX_ITEM_ID = 9_999_999;
 const MAX_BATCH = 100;
@@ -44,6 +47,22 @@ export interface RawItemSearchOptions {
   /** `true` lists only items with a name; `false`, only items without one. */
   named?: boolean | undefined;
   /** Page from 1 to 100000 (100 items per page). Default: 1. */
+  page?: number | undefined;
+}
+
+/** Filters of {@link WikiResource.rawNpcs}. */
+export interface RawNpcSearchOptions {
+  /** Part of the NPC name, case-insensitive, up to 100 characters. */
+  name?: string | undefined;
+  /** Whole area name, case-insensitive (`Thais`), up to 100 characters. */
+  area?: string | undefined;
+  /** Whole subarea name, case-insensitive (`Thais City`), up to 100 characters. */
+  subarea?: string | undefined;
+  /** Floor of a location, from 0 to 15; 7 is the ground floor. */
+  z?: number | undefined;
+  /** Id in the game of an item the NPC buys or sells, from 1 to 9999999. */
+  item?: number | undefined;
+  /** Page from 1 to 1000 (50 NPCs per page). Default: 1. */
   page?: number | undefined;
 }
 
@@ -70,11 +89,20 @@ function itemId(label: string, value: unknown): number {
   return intInRange(label, value, 1, MAX_ITEM_ID);
 }
 
+function npcId(value: unknown): string {
+  if (typeof value !== "string" || value.length > 120 || !NPC_ID.test(value)) {
+    throw new ValidationError(
+      "id must be an NPC id from wiki.rawNpcs(), such as ab-dendriel-guard.",
+    );
+  }
+  return value;
+}
+
 function wikiName(label: string, value: unknown): string {
   return pathName(label, value, { anyText: true, max: 200 });
 }
 
-/** Wiki: data from TibiaWiki BR (texts in Portuguese), plus Tibia items, sprites and houses. */
+/** Wiki: data from TibiaWiki BR (texts in Portuguese), plus Tibia items, NPCs, sprites and houses. */
 export class WikiResource extends Resource {
   /** City where Rashid is today. */
   public async rashidLocation(options?: RequestOptions): Promise<RashidLocation> {
@@ -281,13 +309,58 @@ export class WikiResource extends Resource {
   }
 
   /**
-   * One NPC, with what it buys and sells.
+   * One NPC, with what it buys and sells. `map_locations` has the places of its location with a
+   * map coordinate.
    *
    * @param name NPC name, case-insensitive, up to 200 characters.
    * @throws {NotFoundError} when there is no such NPC.
    */
   public async npc(name: string, options?: RequestOptions): Promise<WikiNPC> {
     return this.call<WikiNPC>(`/v2/wiki/npcs/${seg(wikiName("NPC name", name))}`, options);
+  }
+
+  /**
+   * Lists the Tibia NPCs in name order, 50 per page: each with its map locations (`x`, `y`, `z`, area
+   * and subarea) and how many items it buys or sells (`trades_count`). An NPC that only shows up
+   * in trades has no location. Needs an `apiKey` and counts against the plan quota. These are not
+   * the TibiaWiki BR NPCs of {@link WikiResource.npcs}.
+   *
+   * @throws {AuthenticationError} without an `apiKey` (`code: "token_required"`) or with an invalid one.
+   * @throws {ServiceUnavailableError} with `reason: "items_unavailable"` when the data is unavailable.
+   *
+   * @example
+   * ```ts
+   * const { npcs, total_pages } = await client.wiki.rawNpcs({ area: "Thais", item: 3031 });
+   * ```
+   */
+  public async rawNpcs(
+    filters: RawNpcSearchOptions = {},
+    options?: RequestOptions,
+  ): Promise<ClientNPCList> {
+    const query: Record<string, string | number | undefined> = {};
+    if (filters.name !== undefined) query["name"] = queryText("name", filters.name, 100);
+    if (filters.area !== undefined) query["area"] = queryText("area", filters.area, 100);
+    if (filters.subarea !== undefined) {
+      query["subarea"] = queryText("subarea", filters.subarea, 100);
+    }
+    if (filters.z !== undefined) query["z"] = intInRange("z", filters.z, 0, 15);
+    if (filters.item !== undefined) query["item"] = itemId("item", filters.item);
+    if (filters.page !== undefined) query["page"] = intInRange("page", filters.page, 1, 1000);
+    return this.call<ClientNPCList>("/v2/wiki/npcs/locations", options, query);
+  }
+
+  /**
+   * One Tibia NPC, with every map location and every trade: the item, `buy_price` (what the NPC
+   * pays the player), `sell_price` (what the NPC charges) and the `currency` (gold, an item such
+   * as a token, or a quest value). A price is null when the NPC does not buy or sell the item.
+   * Needs an `apiKey`.
+   *
+   * @param id NPC id from {@link WikiResource.rawNpcs}, such as `ab-dendriel-guard`.
+   * @throws {NotFoundError} when there is no such NPC (`code: "npc_not_found"`).
+   * @throws {AuthenticationError} without an `apiKey` or with an invalid one.
+   */
+  public async rawNpc(id: string, options?: RequestOptions): Promise<ClientNPCDetail> {
+    return this.call<ClientNPCDetail>(`/v2/wiki/npcs/locations/${seg(npcId(id))}`, options);
   }
 
   /** Every TibiaWiki BR spell, with its basic data. */

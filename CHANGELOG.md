@@ -7,6 +7,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-07
+
+Covers the Umanthir API v2 contract 2.9.0: Tibia NPCs with their positions on the map and what they
+buy and sell, and the map coordinates of the TibiaWiki BR NPCs. Nothing is removed from the public
+API.
+
+### Added
+
+- API contract 2.9.0.
+- `wiki.rawNpcs({ name, area, subarea, z, item, page })` and `wiki.rawNpc(id)`: Tibia NPCs with
+  their positions on the map and what they buy and sell. They need an `apiKey`.
+- `map_locations` in the result of `wiki.npc(name)`: the places of the NPC's location that have a
+  map coordinate.
+
 ## [1.2.0] - 2026-11-25
 
 Covers the Umanthir API v2 contract 2.8.0: Tibia items and sprites, and the TibiaWiki BR creatures,
@@ -103,7 +117,8 @@ First pre-release, published with the `next` dist-tag.
 - Wiki resources: `wiki.rashidLocation()`, `wiki.categories()`, `wiki.list(category)` and
   `wiki.get(category, name)`.
 
-[Unreleased]: https://github.com/Umanthir/umanthir-sdk-js/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Umanthir/umanthir-sdk-js/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Umanthir/umanthir-sdk-js/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Umanthir/umanthir-sdk-js/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Umanthir/umanthir-sdk-js/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Umanthir/umanthir-sdk-js/compare/v0.1.0-beta.1...v1.0.0

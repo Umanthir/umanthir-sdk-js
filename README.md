@@ -207,30 +207,32 @@ console.log(save.server_save_time, save.time_until.text); // 06:00 13 hours, 39 
 
 ### Wiki
 
-Data from TibiaWiki BR (texts in Portuguese), plus Tibia items, sprites and houses.
+Data from TibiaWiki BR (texts in Portuguese), plus Tibia items, NPCs, sprites and houses.
 
-| Method                                           | Returns               |
-| ------------------------------------------------ | --------------------- |
-| `wiki.rashidLocation()`                          | `RashidLocation`      |
-| `wiki.categories()`                              | `WikiCategoryList`    |
-| `wiki.list(category)`                            | `WikiItemList`        |
-| `wiki.get(category, name)`                       | `WikiItem`            |
-| `wiki.houses({ town, guildhall })`               | `ClientHouseList`     |
-| `wiki.house(slug)`                               | `HouseAssembly`       |
-| `wiki.houseFloor(slug, z)`                       | `Uint8Array` (PNG)    |
-| `wiki.creatures()`                               | `WikiCreatureList`    |
-| `wiki.creature(name)`                            | `WikiCreature`        |
-| `wiki.npcs()`                                    | `WikiNPCList`         |
-| `wiki.npc(name)`                                 | `WikiNPC`             |
-| `wiki.spells()`                                  | `WikiSpellList`       |
-| `wiki.spell(name)`                               | `WikiSpell`           |
-| `wiki.achievements()`                            | `WikiAchievementList` |
-| `wiki.achievement(name)`                         | `WikiAchievement`     |
-| `wiki.rawItems({ name, category, named, page })` | `ItemSearch`          |
-| `wiki.rawItemsByIds(ids)`                        | `ItemBatch`           |
-| `wiki.rawItem(id)`                               | `ClientItem`          |
-| `wiki.itemImageUrl(id)`                          | `string` (URL)        |
-| `wiki.sprite(sha256)`                            | `Uint8Array` (PNG)    |
+| Method                                                 | Returns               |
+| ------------------------------------------------------ | --------------------- |
+| `wiki.rashidLocation()`                                | `RashidLocation`      |
+| `wiki.categories()`                                    | `WikiCategoryList`    |
+| `wiki.list(category)`                                  | `WikiItemList`        |
+| `wiki.get(category, name)`                             | `WikiItem`            |
+| `wiki.houses({ town, guildhall })`                     | `ClientHouseList`     |
+| `wiki.house(slug)`                                     | `HouseAssembly`       |
+| `wiki.houseFloor(slug, z)`                             | `Uint8Array` (PNG)    |
+| `wiki.creatures()`                                     | `WikiCreatureList`    |
+| `wiki.creature(name)`                                  | `WikiCreature`        |
+| `wiki.npcs()`                                          | `WikiNPCList`         |
+| `wiki.npc(name)`                                       | `WikiNPC`             |
+| `wiki.spells()`                                        | `WikiSpellList`       |
+| `wiki.spell(name)`                                     | `WikiSpell`           |
+| `wiki.achievements()`                                  | `WikiAchievementList` |
+| `wiki.achievement(name)`                               | `WikiAchievement`     |
+| `wiki.rawItems({ name, category, named, page })`       | `ItemSearch`          |
+| `wiki.rawItemsByIds(ids)`                              | `ItemBatch`           |
+| `wiki.rawItem(id)`                                     | `ClientItem`          |
+| `wiki.itemImageUrl(id)`                                | `string` (URL)        |
+| `wiki.rawNpcs({ name, area, subarea, z, item, page })` | `ClientNPCList`       |
+| `wiki.rawNpc(id)`                                      | `ClientNPCDetail`     |
+| `wiki.sprite(sha256)`                                  | `Uint8Array` (PNG)    |
 
 ```ts
 const axe = await client.wiki.get("axes", "hellforged axe");
@@ -261,6 +263,24 @@ const client = new Umanthir({ apiKey: process.env.UMANTHIR_API_KEY });
 const { items } = await client.wiki.rawItemsByIds([3031, 3035]);
 const coin = await client.wiki.rawItem(3031);
 ```
+
+`wiki.rawNpcs` and `wiki.rawNpc` return the Tibia NPCs with their positions on the map and what they
+buy and sell; they are not the TibiaWiki BR NPCs of `wiki.npcs`. They also need an `apiKey` and
+count against the plan quota. A search returns 50 NPCs per page, with `trades_count`; the trades come
+with `wiki.rawNpc(id)`, where `buy_price` is what the NPC pays the player and `sell_price` is what
+it charges.
+
+```ts
+const { npcs } = await client.wiki.rawNpcs({ area: "Thais", item: 3031 });
+const first = npcs[0];
+if (first) {
+  const { npc } = await client.wiki.rawNpc(first.id);
+  console.log(npc.name, npc.locations, npc.trades);
+}
+```
+
+`wiki.npc(name)` has `map_locations`: the places of the NPC's wiki location that have a map
+coordinate, with `x`, `y`, `z` and `zoom`.
 
 Images need no token and do not count against the quota. `wiki.itemImageUrl(id)` only builds the
 URL of an item's preview image, for an `<img src>`; `wiki.sprite(sha256)` downloads one sprite, such
@@ -380,7 +400,7 @@ const client = new Umanthir({
 const client = new Umanthir({ debug: true });
 await client.characters.get("Njorn");
 // [umanthir] → GET https://api.umanthir.com/v2/community/characters/Njorn (attempt 1)
-// [umanthir] ← 200 GET https://api.umanthir.com/v2/community/characters/Njorn 182ms X-API-Version=2.8.0 RateLimit-Remaining=59
+// [umanthir] ← 200 GET https://api.umanthir.com/v2/community/characters/Njorn 182ms X-API-Version=2.9.0 RateLimit-Remaining=59
 ```
 
 In Node.js, `UMANTHIR_LOG=debug node app.js` enables it without code changes. Credentials are always
@@ -449,6 +469,7 @@ const filters: HighscoreListOptions = { vocation: "sorcerers", category: "magicl
 
 | SDK          | Umanthir API        |
 | ------------ | ------------------- |
+| 1.3.0        | v2 (contract 2.9.0) |
 | 1.2.0        | v2 (contract 2.8.0) |
 | 1.1.0        | v2 (contract 2.7.0) |
 | 1.0.0        | v2 (contract 2.4.2) |

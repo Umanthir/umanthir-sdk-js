@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Umanthir API
-  version: 2.8.0
+  version: 2.9.0
   description: |
     Umanthir API v2. Reads public pages from tibia.com and returns JSON.
 
@@ -3125,6 +3125,106 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '503':
           $ref: '#/components/responses/WikiUnavailable'
+  /v2/wiki/npcs/locations:
+    get:
+      tags: [Wiki]
+      operationId: listWikiClientNPCs
+      security:
+        - PortalToken: []
+      summary: "Tibia NPCs: map locations, buys and sells"
+      description: |
+        Needs a token (401 `token_required` without one); counts against the plan quota.
+
+        The NPCs of the game client: each name with its map locations (`x`, `y`, `z`, area and subarea)
+        and how many items it buys or sells (`trades_count`; the list comes with the detail). Markers with
+        the same name are one NPC. An NPC that only shows up in trades has `locations: []`. By name, 50 per
+        page. Filters: `name` (part of the name), `area` and `subarea` (whole name, no case), `z` (floor) and
+        `item` (an item the NPC buys or sells). Not crossed with TibiaWiki: `/v2/wiki/npcs` stays the wiki.
+        `Cache-Control` lasts 5 minutes.
+      parameters:
+        - {name: name, in: query, required: false, description: "Part of the NPC name, no case. Up to 100 characters.", schema: {type: string, maxLength: 100}}
+        - {name: area, in: query, required: false, description: "Whole area name, no case (example: Thais). Up to 100 characters.", schema: {type: string, maxLength: 100}}
+        - {name: subarea, in: query, required: false, description: "Whole subarea name, no case (example: Thais City). Up to 100 characters.", schema: {type: string, maxLength: 100}}
+        - {name: z, in: query, required: false, description: "Floor of a location, from 0 to 15.", schema: {type: integer, minimum: 0, maximum: 15}}
+        - {name: item, in: query, required: false, description: "Item id the NPC buys or sells, from 1 to 9999999.", schema: {type: integer, minimum: 1, maximum: 9999999}}
+        - {name: page, in: query, required: false, description: "Page, from 1 to 1000.", schema: {type: integer, minimum: 1, maximum: 1000, default: 1}}
+      responses:
+        '200':
+          description: "The page of NPCs."
+          headers:
+            X-API-Version:
+              $ref: '#/components/headers/XApiVersion'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientNPCList'
+        '304':
+          description: Not Modified.
+        '400':
+          $ref: '#/components/responses/ItemsBadRequest'
+        '401':
+          $ref: '#/components/responses/ItemsUnauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ItemsUnavailable'
+  /v2/wiki/npcs/locations/{id}:
+    get:
+      tags: [Wiki]
+      operationId: getWikiClientNPC
+      security:
+        - PortalToken: []
+      summary: "One Tibia NPC with what it buys and sells"
+      description: |
+        Needs a token (401 `token_required` without one); counts against the plan quota.
+
+        The NPC with every map location and every trade: `item_id`, `item_name` (null when the item has no
+        name in the game), `location` (the place, as the game writes it), `buy_price` (what the NPC pays the
+        player) and `sell_price` (what the NPC charges), each null when the NPC does not buy or sell the
+        item, and `currency` (`gold`, an `item` such as a token, or a `quest` value). `Cache-Control` lasts
+        5 minutes.
+      parameters:
+        - $ref: '#/components/parameters/ClientNPCID'
+      responses:
+        '200':
+          description: "The NPC."
+          headers:
+            X-API-Version:
+              $ref: '#/components/headers/XApiVersion'
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+            ETag:
+              $ref: '#/components/headers/ETag'
+            RateLimit-Limit:
+              $ref: '#/components/headers/RateLimitLimit'
+            RateLimit-Remaining:
+              $ref: '#/components/headers/RateLimitRemaining'
+            RateLimit-Reset:
+              $ref: '#/components/headers/RateLimitReset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientNPCDetail'
+        '304':
+          description: Not Modified.
+        '401':
+          $ref: '#/components/responses/ItemsUnauthorized'
+        '404':
+          $ref: '#/components/responses/ClientNPCNotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '503':
+          $ref: '#/components/responses/ItemsUnavailable'
   /v2/wiki/spells:
     get:
       tags: [Wiki]
@@ -3710,6 +3810,12 @@ components:
       required: true
       description: "Item id in the game, from 1 to 9999999, no sign or leading zero. Any other value is 400 `invalid_field`."
       schema: {type: integer, minimum: 1, maximum: 9999999, example: 3031}
+    ClientNPCID:
+      name: id
+      in: path
+      required: true
+      description: "NPC id from the list: lower-case ASCII letters, digits and hyphens (example: ab-dendriel-guard). Another value is 404 `npc_not_found`."
+      schema: {type: string, maxLength: 120, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', example: ab-dendriel-guard}
     HouseSlug:
       name: slug
       in: path
@@ -3852,7 +3958,7 @@ components:
   headers:
     XApiVersion:
       description: API version.
-      schema: {type: string, example: 2.8.0}
+      schema: {type: string, example: 2.9.0}
     CacheControl:
       schema: {type: string, example: 'public, max-age=60'}
     ETag:
@@ -4173,6 +4279,17 @@ components:
             $ref: '#/components/schemas/Error'
           example:
             error: {status_code: 503, message: Items data unavailable.}
+    ClientNPCNotFound:
+      description: "`npc_not_found`: no NPC with this id."
+      headers:
+        X-API-Version:
+          $ref: '#/components/headers/XApiVersion'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: {status_code: 404, code: npc_not_found, message: NPC not found.}
     WikiUnavailable:
       description: |
         The leech database is not configured or does not answer, and there is no recent copy
@@ -5234,6 +5351,104 @@ components:
         sprite_base_url: {type: string, format: uri, description: "Prefix of a sprite: append the sha256 and `.png`.", example: 'https://api.umanthir.com/v2/wiki/sprites/'}
         item:
           $ref: '#/components/schemas/ClientItemRecord'
+    ClientNPCMeta:
+      type: object
+      required: [attribution, client_version, published_at]
+      properties:
+        attribution: {type: string, description: "Attribution of the game data."}
+        client_version: {type: string, description: "Game version of the publication.", example: 2026-12-01_97d0963444e1}
+        published_at: {type: string, format: date-time, description: "When the data was published."}
+    ClientNPCList:
+      allOf:
+        - $ref: '#/components/schemas/ClientNPCMeta'
+        - type: object
+          required: [page, per_page, total, total_pages, npcs]
+          properties:
+            page: {type: integer}
+            per_page: {type: integer, example: 50}
+            total: {type: integer}
+            total_pages: {type: integer}
+            npcs:
+              type: array
+              items:
+                $ref: '#/components/schemas/ClientNPCSummary'
+    ClientNPCDetail:
+      allOf:
+        - $ref: '#/components/schemas/ClientNPCMeta'
+        - type: object
+          required: [npc]
+          properties:
+            npc:
+              $ref: '#/components/schemas/ClientNPC'
+    ClientNPCSummary:
+      type: object
+      required: [id, name, locations, trades_count]
+      properties:
+        id: {type: string, description: "Stable id from the name.", example: ab-dendriel-guard}
+        name: {type: string, description: "NPC name in the game."}
+        locations:
+          type: array
+          description: "Map markers of the NPC; empty when it only shows up in trades."
+          items:
+            $ref: '#/components/schemas/ClientNPCLocation'
+        trades_count: {type: integer, description: "How many items it buys or sells (the detail has the list)."}
+    ClientNPC:
+      type: object
+      required: [id, name, locations, trades]
+      properties:
+        id: {type: string, description: "Stable id from the name.", example: ab-dendriel-guard}
+        name: {type: string, description: "NPC name in the game."}
+        locations:
+          type: array
+          description: "Map markers of the NPC; empty when it only shows up in trades."
+          items:
+            $ref: '#/components/schemas/ClientNPCLocation'
+        trades:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientNPCTrade'
+    ClientNPCLocation:
+      type: object
+      description: "A map marker: position, subarea and its area (null when the game does not say)."
+      required: [x, y, z, area, subarea]
+      properties:
+        x: {type: integer}
+        y: {type: integer}
+        z: {type: integer, minimum: 0, maximum: 15}
+        area:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ClientMapRef'
+        subarea:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ClientMapRef'
+    ClientMapRef:
+      type: object
+      description: "An area or subarea of the game map."
+      required: [id, name]
+      properties:
+        id: {type: integer}
+        name: {type: string}
+    ClientNPCTrade:
+      type: object
+      description: "An item the NPC buys and/or sells."
+      required: [item_id, item_name, location, buy_price, sell_price, currency]
+      properties:
+        item_id: {type: integer}
+        item_name: {type: string, nullable: true}
+        location: {type: string, nullable: true, description: "The place, as the game writes it."}
+        buy_price: {type: integer, nullable: true, description: "What the NPC pays the player; null when it does not buy."}
+        sell_price: {type: integer, nullable: true, description: "What the NPC charges the player; null when it does not sell."}
+        currency:
+          type: object
+          description: "gold, item (item_id and item_name, such as a token) or quest (name, such as Favour)."
+          required: [type]
+          properties:
+            type: {type: string, enum: [gold, item, quest]}
+            item_id: {type: integer}
+            item_name: {type: string, nullable: true}
+            name: {type: string}
     ItemBatch:
       type: object
       description: "Several items by id."
@@ -5571,7 +5786,7 @@ components:
     WikiNPC:
       type: object
       description: "Everything the wiki says about an NPC, with what it buys and sells."
-      required: [name, title, class, job, jobs, city, subarea, location, buys, sells, implemented, notes, attributes, image_url, wiki_url, updated_at]
+      required: [name, title, class, job, jobs, city, subarea, location, map_locations, buys, sells, implemented, notes, attributes, image_url, wiki_url, updated_at]
       properties:
         name: {type: string}
         title: {type: string}
@@ -5580,7 +5795,20 @@ components:
         jobs: {type: array, items: {type: string}}
         city: {type: string, nullable: true}
         subarea: {type: string, nullable: true}
-        location: {type: string, nullable: true}
+        location: {type: string, nullable: true, description: "Location text of the wiki, without the label of the map link (Thais City.)."}
+        map_locations:
+          type: array
+          description: "Places with a map coordinate of the location field, in the order of the wiki and without repeats; empty when there is none."
+          items:
+            type: object
+            required: [place, coordinates, x, y, z, zoom]
+            properties:
+              place: {type: string, nullable: true, description: "Page linked before the coordinate; null when there is none.", example: Thais City}
+              coordinates: {type: string, description: "As the wiki writes it: x,y,z:zoom.", example: '32356,32210,7:2'}
+              x: {type: integer}
+              y: {type: integer}
+              z: {type: integer}
+              zoom: {type: integer, nullable: true}
         buys:
           type: array
           items:
