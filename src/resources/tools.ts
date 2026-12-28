@@ -38,8 +38,7 @@ export type ServerSave =
 export type RawSkillsOptions = OperationQuery<"getRawSkills">;
 /** Current progress for {@link ToolsResource.experienceGoal}: either the level or the experience. */
 export type ExperienceGoalFrom =
-  | { level: number; experience?: never }
-  | { experience: number | bigint; level?: never };
+  { level: number; experience?: never } | { experience: number | bigint; level?: never };
 
 const MAX_LEVEL = 821_009;
 const MAX_EXPERIENCE = 9_223_372_036_854_775_807n;
